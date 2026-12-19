@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4a90e2">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>サメっ子・メモ</title>
+<style>
+    :root {
+        --shark-blue: #4a90e2;
+        --sea-light: #e7f0ff;
+        --deep-blue: #1d3557;
+        --sand-yellow: #f1faee;
+        --fin-gray: #a8dadc;
+    }
+    body { font-family: 'Hiragino Maru Gothic ProN', sans-serif; background: var(--sea-light); margin: 0; padding: 8px; font-size: 13px; color: var(--deep-blue); }
+    /* ヘッダーを可愛く */
+    .header { background: var(--shark-blue); color: white; padding: 10px; text-align: center; border-radius: 20px 20px 5px 5px; margin-bottom: 8px; font-weight: bold; border-bottom: 4px solid var(--deep-blue); }
+    
+    button { border: none; cursor: pointer; transition: 0.1s; font-weight: bold; }
+    input[type="text"], textarea { padding: 8px; border: 2px solid var(--shark-blue); border-radius: 10px; width: calc(100% - 20px); background: white; }
+
+    /* タブ：ヒレっぽく丸みをもたせる */
+    .tab-nav { display: flex; gap: 4px; margin-bottom: 8px; }
+    .tab-btn { flex: 1; background: var(--fin-gray); color: var(--deep-blue); padding: 10px 2px; border-radius: 15px 15px 0 0; font-size: 0.9em; }
+    .tab-btn.active { background: var(--shark-blue); color: white; border-bottom: 3px solid var(--deep-blue); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .card { background: white; border-radius: 15px; padding: 10px; margin-bottom: 8px; box-shadow: 0 4px 0 var(--fin-gray); position: relative; }
+    
+    /* 横5列サメボタン */
+    .preset-area { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; }
+    .preset-item { display: flex; align-items: center; background: var(--sand-yellow); border: 2px solid var(--shark-blue); border-radius: 10px; overflow: hidden; height: 32px; }
+    .custom-btn { background: transparent; color: var(--shark-blue); padding: 0 2px; font-size: 0.7em; flex-grow: 1; height: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .del-x { background: var(--shark-blue); color: white; font-size: 10px; width: 14px; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+    /* 計測中：泡のイメージ */
+    .running { border: 2px solid var(--shark-blue); background: #f0f8ff; border-radius: 15px; display: flex; justify-content: space-between; align-items: center; padding: 8px; margin-bottom: 10px; }
+    .timer-display { font-size: 1.2em; color: var(--shark-blue); font-weight: bold; text-shadow: 1px 1px 0 white; }
+    .stop-btn { background: #e63946; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.8em; box-shadow: 0 3px 0 #9d2a33; }
+
+    /* 履歴：波のイメージ */
+    .log-card { border-left: 6px solid var(--shark-blue); border-radius: 8px; margin-bottom: 5px; background: white; }
+    .log-duration { font-size: 1.1em; color: var(--deep-blue); }
+
+    /* TODO項目 */
+    .todo-item { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--fin-gray); }
+    .todo-item input[type="checkbox"] { accent-color: var(--shark-blue); width: 18px; height: 18px; }
+
+    /* メモ */
+    .memo-container { margin-bottom: 15px; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--fin-gray); }
+    .memo-area { width: 100%; height: 100px; border: none; font-size: 1em; background: #fdfdfd; }
+</style>
+</head>
+<body>
+
+<div class="header">🦈 さめっ子・めも 🫧</div>
+
+<div class="tab-nav">
+    <button class="tab-btn active" id="btn-timer" onclick="showTab('timer')">🫧 きろく</button>
+    <button class="tab-btn" id="btn-todo" onclick="showTab('todo')">🐚 やること</button>
+    <button class="tab-btn" id="btn-memo" onclick="showTab('memo')">📝 めもちょう</button>
+</div>
+
+<div id="timer" class="tab active">
+    <div class="card">
+        <div style="display:flex; gap:4px;">
+            <input type="text" id="newBtnName" placeholder="なまえ">
+            <button onclick="addPreset()" style="background:var(--shark-blue); color:white; padding:0 10px; border-radius:10px;">＋</button>
+        </div>
+        <div class="preset-area" id="presetArea"></div>
+    </div>
+    <div id="activeTimers"></div>
+    <div id="logs" style="margin-top:10px;"></div>
+    <button style="width:100%; padding:10px; background:var(--fin-gray); color:var(--deep-blue); margin-top:15px; border-radius:10px;" onclick="clearLogs()">なみで流す（リセット）</button>
+</div>
+
+<div id="todo" class="tab">
+    <div class="card">
+        <div style="display:flex; gap:4px;">
+            <input type="text" id="newTodoText" placeholder="やることを追加">
+            <button onclick="addTodo()" style="background:var(--shark-blue); color:white; padding:0 10px; border-radius:10px;">OK</button>
+        </div>
+        <div id="todoList" style="margin-top:10px;"></div>
+    </div>
+</div>
+
+<div id="memo" class="tab">
+    <div class="card">
+        <div style="display:flex; gap:4px; margin-bottom:10px;">
+            <input type="text" id="newMemoTitle" placeholder="タイトル">
+            <button onclick="addMemoBox()" style="background:var(--shark-blue); color:white; padding:0 10px; border-radius:10px;">追加</button>
+        </div>
+        <div id="memoList"></div>
+    </div>
+    <div class="card">
+        <strong>🛟 データのバックアップ</strong>
+        <p style="margin:6px 0;">きろく・やること・めもはこの端末にだけ保存されます。ときどき書き出しておくと安心です。</p>
+        <div style="display:flex; gap:4px;">
+            <button onclick="exportData()" style="flex:1; background:var(--shark-blue); color:white; padding:10px; border-radius:10px;">書き出す</button>
+            <label style="flex:1; background:var(--fin-gray); color:var(--deep-blue); padding:10px; border-radius:10px; text-align:center; font-weight:bold; cursor:pointer;">読み込む<input type="file" accept="application/json" style="display:none;" onchange="importData(this)"></label>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- 基本設定 & ローカルストレージ連携 ---
+let presets = JSON.parse(localStorage.getItem('shark_presets') || '["挨拶","待機","ﾌﾟﾚﾓﾙ","もも","ｽﾋﾟｰﾄﾞ","ﾊｰﾄ","冷菜","塩焼","温菜","炭酸","滞在"]');
+let activeTimers = [];
+let logs = JSON.parse(localStorage.getItem('shark_logs') || '[]');
+let todos = JSON.parse(localStorage.getItem('shark_todos') || '[]');
+let memoBoxes = JSON.parse(localStorage.getItem('shark_memos') || '[{"title":"全体メモ","content":""}]');
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.getElementById('btn-' + id).classList.add('active');
+}
+
+function addPreset() {
+    const name = document.getElementById('newBtnName').value.trim();
+    if (name) { presets.push(name); save(); renderPresets(); document.getElementById('newBtnName').value = ''; }
+}
+function deletePreset(index) { if(confirm('このボタンを消すよ？')) { presets.splice(index, 1); save(); renderPresets(); } }
+function startTimer(name) { activeTimers.push({ id: Date.now(), name: name, start: Date.now() }); render(); }
+function stopTimer(id) {
+    const t = activeTimers.find(x => x.id === id);
+    const end = Date.now();
+    logs.unshift({ name: t.name, start: t.start, end: end, duration: Math.floor((end - t.start)/1000) });
+    activeTimers = activeTimers.filter(x => x.id !== id);
+    save(); render();
+}
+function clearLogs() { if(confirm('履歴を海に流しちゃう？')) { logs = []; save(); render(); } }
+
+function addTodo() {
+    const text = document.getElementById('newTodoText').value.trim();
+    if (text) { todos.push({ text: text, done: false }); save(); renderTodos(); document.getElementById('newTodoText').value = ''; }
+}
+function toggleTodo(i) { todos[i].done = !todos[i].done; save(); renderTodos(); }
+function deleteTodo(i) { if(confirm('このやることを消すよ？')) { todos.splice(i, 1); save(); renderTodos(); } }
+
+function addMemoBox() {
+    const title = document.getElementById('newMemoTitle').value.trim() || `メモ ${memoBoxes.length + 1}`;
+    memoBoxes.push({ title: title, content: "" });
+    save(); renderMemos(); document.getElementById('newMemoTitle').value = '';
+}
+function updateMemo(index, value) { memoBoxes[index].content = value; save(); }
+function deleteMemoBox(index) { if(confirm('このメモを消すよ？')) { memoBoxes.splice(index, 1); save(); renderMemos(); } }
+
+function exportData(){
+  const data={app:'medif',version:1,exportedAt:new Date().toISOString(),presets,logs,todos,memoBoxes};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='medif-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(input){
+  const f=input.files[0]; if(!f) return;
+  f.text().then(txt=>{ try{ const d=JSON.parse(txt);
+    if(d.app!=='medif') throw new Error('medifのバックアップではありません');
+    if(!confirm('今のデータを読み込んだ内容で置き換えるよ？')) return;
+    presets=Array.isArray(d.presets)?d.presets:presets; logs=Array.isArray(d.logs)?d.logs:logs;
+    todos=Array.isArray(d.todos)?d.todos:todos; memoBoxes=Array.isArray(d.memoBoxes)?d.memoBoxes:memoBoxes;
+    save(); renderPresets(); renderTodos(); renderMemos(); render(); alert('読み込んだよ');
+  }catch(e){ alert('読み込めなかった: '+e.message); } input.value=''; });
+}
+function save() {
+    localStorage.setItem('shark_presets', JSON.stringify(presets));
+    localStorage.setItem('shark_logs', JSON.stringify(logs));
+    localStorage.setItem('shark_todos', JSON.stringify(todos));
+    localStorage.setItem('shark_memos', JSON.stringify(memoBoxes));
+}
+
+function renderPresets() {
+    document.getElementById('presetArea').innerHTML = presets.map((p, i) => `
+        <div class="preset-item">
+            <button class="custom-btn" onclick="startTimer(presets[${i}])">${esc(p)}</button>
+            <div class="del-x" onclick="deletePreset(${i})">×</div>
+        </div>`).join('');
+}
+function renderTodos() {
+    document.getElementById('todoList').innerHTML = todos.map((t, i) => `
+        <div class="todo-item">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})">
+            <span style="flex-grow:1; margin:0 8px; ${t.done ? 'text-decoration:line-through; color:#ccc;' : ''}">${esc(t.text)}</span>
+            <span style="color:#ccc; font-size:10px;" onclick="deleteTodo(${i})">削除</span>
+        </div>`).join('');
+}
+function renderMemos() {
+    document.getElementById('memoList').innerHTML = memoBoxes.map((m, i) => `
+        <div class="memo-container">
+            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+                <strong>🐚 ${esc(m.title)}</strong>
+                <span style="color:#ccc; font-size:10px;" onclick="deleteMemoBox(${i})">×</span>
+            </div>
+            <textarea class="memo-area" oninput="updateMemo(${i}, this.value)">${esc(m.content)}</textarea>
+        </div>`).join('');
+}
+
+function formatTime(ts) {
+    const d = new Date(ts);
+    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0') + ':' + d.getSeconds().toString().padStart(2, '0');
+}
+
+function render() {
+    document.getElementById('activeTimers').innerHTML = activeTimers.map(t => `
+        <div class="running">
+            <div style="font-size:0.75em;"><strong>🦈 ${esc(t.name)}</strong><br>${formatTime(t.start)}</div>
+            <div class="timer-display" id="disp-${t.id}">0:00</div>
+            <button class="stop-btn" onclick="stopTimer(${t.id})">たべる！</button>
+        </div>`).join('');
+    document.getElementById('logs').innerHTML = logs.map(l => `
+        <div class="card log-card">
+            <strong>${esc(l.name)}</strong> <span class="log-duration">${Math.floor(l.duration/60)}分${l.duration%60}秒</span>
+            <span class="log-time-detail">始 ${formatTime(l.start)} ／ 終 ${formatTime(l.end)}</span>
+        </div>`).join('');
+}
+
+setInterval(() => {
+    activeTimers.forEach(t => {
+        const diff = Math.floor((Date.now() - t.start) / 1000);
+        const el = document.getElementById(`disp-${t.id}`);
+        if(el) el.innerText = `${Math.floor(diff/60)}:${(diff%60).toString().padStart(2, '0')}`;
+    });
+}, 1000);
+
+window.onload = () => { renderPresets(); renderTodos(); renderMemos(); render(); };
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
